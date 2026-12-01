@@ -676,7 +676,7 @@ async function preguntar(prompt, {tier="default"}={}){
   }catch(e){ throw {code: e.name==="AbortError" ? "tiempo" : "red"}; }
   finally{ clearTimeout(t); }
   const text = await res.text();
-  if (!res.ok) throw {code: res.status===429 ? "rate_limited" : "servidor"};
+  if (!res.ok) throw {code: res.status===429 ? "rate_limited" : (res.status===503 || text.includes("sin_servicio")) ? "pausa" : "servidor"};
   if (text.trim() === "Accepted") throw {code:"clave"};
   return {text, truncated: res.headers.get("x-stop-reason") === "max_tokens"};
 }
@@ -694,6 +694,7 @@ function errorIA(e){
   if (c === "clave") return "El código de acceso no es correcto o el editor está apagado. Revísalo en el botón Código.";
   if (c === "red") return "No hay conexión con el editor. Revisa tu internet y vuelve a intentar.";
   if (c === "tiempo") return "El editor tardó demasiado. Vuelve a intentar en un momento.";
+  if (c === "pausa") return "El editor está en pausa por mantenimiento. No es nada que hayas hecho tú: avísale a Alex y en cuanto quede listo sigues. Tu libro está a salvo.";
   if (c === "servidor") return "El editor tuvo un problema. Vuelve a intentar en un minuto.";
   if (c === "rate_limited") return "El editor necesita un respiro. Espera un minuto y vuelve a intentar.";
   if (c === "truncado") return "La respuesta salió demasiado larga y se cortó. Intenta de nuevo con un capítulo a la vez.";
